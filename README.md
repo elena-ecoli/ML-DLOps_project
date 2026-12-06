@@ -9,14 +9,13 @@
 .
 ├── 01_training.ipynb       # Ноутбук: EDA, чтение из S3, обучение базовой модели
 ├── 02_pipeline.ipynb       # Ноутбук: создание sklearn Pipeline и сохранение model.pkl
-├── train.py                # Продакшн-скрипт: обучение пайплайна (используется в Docker)
+├── train.py                # Продакшн-скрипт: обучение пайплайна
 ├── api.py                  # FastAPI-приложение для инференса
-├── api_common.py           # Вспомогательные константы и функции для API
 ├── Dockerfile.train        # Dockerfile для контейнера обучения
 ├── Dockerfile.api          # Dockerfile для контейнера API
-├── compose.yaml            # Оркестрация контейнеров (обучение + API)
+├── compose.yaml            # Оркестрация контейнеров 
 ├── requirements.txt        # Зависимости Python
-├── .env.example            # Шаблон переменных окружения (без секретов)
+├── .env.example            # Шаблон переменных окружения 
 └── README.md               # Документация
 ```
 
