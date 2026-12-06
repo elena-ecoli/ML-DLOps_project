@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  train:
+    build:
+      context: .
+      dockerfile: Dockerfile.train
+    env_file:
+      - .env
+    environment:
+      - S3_BUCKET=mlops26-course-bucket
+      - S3_KEY=prepared/listings.csv
+    volumes:
+      - ./models:/app/models
