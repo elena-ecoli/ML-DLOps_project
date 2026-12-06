@@ -23,8 +23,8 @@
 Данные хранятся в S3-совместимом облаке (Yandex Cloud). Ноутбуки и скрипт train.py читают их напрямую через boto3, не требуя ручного скачивания.<br>
 Для доступа к данным необходимо создать файл .env в корне проекта (на основе .env.example) и заполнить следующие переменные:<br>
 
-`KEY_ID=key_id_из_yandex_cloud
-ACCESS_KEY=access_key_из_yandex_cloud`
+`KEY_ID=key_id_из_yandex_cloud` <br>
+`ACCESS_KEY=access_key_из_yandex_cloud`
 
 ## Установка зависимостей
 Для локального запуска ноутбуков и тестов:
