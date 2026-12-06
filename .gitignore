@@ -229,6 +229,8 @@ data/
 # Секреты (если вы вдруг решите использовать secretkeys.py вместо .env)
 secretkeys.py
 
+models/
+
 # Обученные модели и артефакты
 *.pkl
 *.joblib
