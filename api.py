@@ -12,7 +12,7 @@ model_pipeline = None
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global model_pipeline
-    model_path = Path("/app/models/model.pkl")
+    model_path = Path(os.getenv("MODEL_PATH", "/app/models/model.pkl"))
 
     if not model_path.exists():
         raise FileNotFoundError(f"Модель не найдена по пути: {model_path}")
