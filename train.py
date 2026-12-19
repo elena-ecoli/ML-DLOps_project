@@ -15,9 +15,17 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 
+NUMERIC_FEATURES = [
+    "latitude", "longitude", "accommodates", "bathrooms",
+    "bedrooms", "beds", "minimum_nights",
+]
+CATEGORICAL_FEATURES = ["neighbourhood_cleansed", "property_type", "room_type"]
+FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
+TARGET = "price"
+
+
 def read_s3_csv(bucket, key):
     """Читает CSV из S3 и возвращает DataFrame."""
-    # Ключи берутся из переменных окружения (передаются через Docker)
     s3 = boto3.client(
         "s3",
         endpoint_url=os.getenv("S3_ENDPOINT_URL", "https://storage.yandexcloud.net"),
