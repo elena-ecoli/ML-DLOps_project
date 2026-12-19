@@ -29,77 +29,87 @@ def read_s3_csv(bucket, key):
     return pd.read_csv(response["Body"])
 
 
+def prepare_data(df):
+    """Выбирает признаки и target, не меняя исходную таблицу."""
+    missing = [col for col in FEATURES + [TARGET] if col not in df.columns]
+    if missing:
+        raise ValueError(f"Отсутствуют обязательные столбцы: {missing}")
+    return df[FEATURES].copy(), df[TARGET].copy()
+
+
+def build_pipeline(n_estimators=100, max_depth=None, min_samples_leaf=1,
+                   min_samples_split=2, random_state=42, n_jobs=-1):
+    """Тот же Pipeline, что в ДЗ1, с настраиваемыми параметрами леса."""
+    numeric_transformer = Pipeline(steps=[
+        ("imputer", SimpleImputer(strategy="median")),
+        ("scaler", StandardScaler()),
+    ])
+    categorical_transformer = Pipeline(steps=[
+        ("imputer", SimpleImputer(strategy="constant", fill_value="missing")),
+        ("onehot", OneHotEncoder(handle_unknown="ignore")),
+    ])
+    preprocessor = ColumnTransformer(transformers=[
+        ("num", numeric_transformer, NUMERIC_FEATURES),
+        ("cat", categorical_transformer, CATEGORICAL_FEATURES),
+    ])
+    return Pipeline(steps=[
+        ("preprocessor", preprocessor),
+        ("regressor", RandomForestRegressor(
+            n_estimators=n_estimators, max_depth=max_depth,
+            min_samples_leaf=min_samples_leaf,
+            min_samples_split=min_samples_split,
+            random_state=random_state, n_jobs=n_jobs,
+        )),
+    ])
+
+
+def regression_metrics(y_true, y_pred):
+    """Метрики регрессии на отложенной выборке."""
+    return {
+        "mae": float(mean_absolute_error(y_true, y_pred)),
+        "rmse": float(np.sqrt(mean_squared_error(y_true, y_pred))),
+        "r2": float(r2_score(y_true, y_pred)),
+    }
+
+
+def save_pipeline(pipeline, path):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as file:
+        pickle.dump(pipeline, file)
+
+
 def main():
     print("=== Начало обучения модели ===")
-    S3_BUCKET = os.getenv("S3_BUCKET", "mlops26-course-bucket")
-    S3_KEY = os.getenv("S3_KEY", "prepared/listings.csv")
+    bucket = os.getenv("S3_BUCKET", "mlops26-course-bucket")
+    key = os.getenv("S3_KEY", "prepared/listings.csv")
     print("Загрузка данных из S3...")
-    df = read_s3_csv(S3_BUCKET, S3_KEY)
+    df = read_s3_csv(bucket, key)
     print(f"Данные загружены. Размер: {df.shape}")
 
-    df_clean = df.drop(columns=['listing_id', 'snapshot_date'], errors='ignore')
-    X = df_clean.drop(columns=['price'])
-    y = df_clean['price']
-
+    X, y = prepare_data(df)
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42
     )
 
-    numeric_features = ['latitude', 'longitude', 'accommodates', 'bathrooms',
-                        'bedrooms', 'beds', 'minimum_nights']
-    categorical_features = ['neighbourhood_cleansed', 'property_type', 'room_type']
-
-    numeric_transformer = Pipeline(steps=[
-        ('imputer', SimpleImputer(strategy='median')),
-        ('scaler', StandardScaler())
-    ])
-
-    categorical_transformer = Pipeline(steps=[
-        ('imputer', SimpleImputer(strategy='constant', fill_value='missing')),
-        ('onehot', OneHotEncoder(handle_unknown='ignore'))
-    ])
-
-    preprocessor = ColumnTransformer(
-        transformers=[
-            ('num', numeric_transformer, numeric_features),
-            ('cat', categorical_transformer, categorical_features)
-        ])
-
-    model_pipeline = Pipeline(steps=[
-        ('preprocessor', preprocessor),
-        ('regressor', RandomForestRegressor(
-            n_estimators=100,
-            max_depth=None,
-            min_samples_leaf=1,
-            min_samples_split=2,
-            random_state=42,
-            n_jobs=-1
-        ))
-    ])
-
+    model_pipeline = build_pipeline()
     print("Обучение модели...")
     model_pipeline.fit(X_train, y_train)
-
-    y_pred = model_pipeline.predict(X_test)
-    mae = mean_absolute_error(y_test, y_pred)
-    rmse = np.sqrt(mean_squared_error(y_test, y_pred))
-    r2 = r2_score(y_test, y_pred)
+    metrics = regression_metrics(y_test, model_pipeline.predict(X_test))
 
     print("\n--- Метрики на тестовой выборке ---")
-    print(f"MAE: {mae:.2f}")
-    print(f"RMSE: {rmse:.2f}")
-    print(f"R2: {r2:.4f}")
+    print(f"MAE: {metrics['mae']:.2f}")
+    print(f"RMSE: {metrics['rmse']:.2f}")
+    print(f"R2: {metrics['r2']:.4f}")
 
-    # Сохранение модели в volume (в папку /app/models)
-    model_dir = Path("/app/models")
-    model_dir.mkdir(parents=True, exist_ok=True)
-    model_path = model_dir / "model.pkl"
-
-    with open(model_path, "wb") as f:
-        pickle.dump(model_pipeline, f)
-
+    # Сохранение модели в тот же volume, что в ДЗ1.
+    model_path = Path("/app/models/model.pkl")
+    save_pipeline(model_pipeline, model_path)
     print(f"Модель сохранена в {model_path}")
     print("=== Обучение успешно завершено ===")
 
+
 if __name__ == "__main__":
     main()
+    print(f"Модель сохранена в {model_path}")
+    print("=== Обучение успешно завершено ===")
